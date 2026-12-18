@@ -33,6 +33,17 @@
                    animation: beat 1.2s ease-in-out infinite; }
   #secret .msg { margin-top: 3vmin; font-size: max(20px, 4.4vmin); font-weight: 600; color: #ffecbe; }
   #secret .to { margin-top: 1.2vmin; font-size: max(13px, 2.2vmin); letter-spacing: .25em; text-transform: uppercase; color: #ffc8e1; opacity: .8; }
+  #secret .rev, #secret.ok .ask { display: none; }
+  #secret.ok .rev { display: block; }
+  #secret .q { font-size: max(16px, 2.6vmin); color: #ffecbe; letter-spacing: .08em; }
+  #secret form { margin-top: 2.5vmin; display: flex; gap: 8px; justify-content: center; }
+  #secret input { width: min(48vw, 220px); font: inherit; font-size: 18px; text-align: center; padding: 10px 12px; border-radius: 12px;
+                  color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 150, 200, .5); outline: none; }
+  #secret input:focus { border-color: #ff7fb5; box-shadow: 0 0 0 3px rgba(255, 95, 168, .25); }
+  #secret button { font: inherit; font-size: 16px; padding: 10px 16px; border-radius: 12px; border: 0; cursor: pointer; color: #2a0d24; background: #ffb3d4; font-weight: 600; }
+  #secret .hint { height: 1.4em; margin-top: 1.6vmin; font-size: 14px; color: #ff9db0; }
+  #secret .ask.no { animation: shake .4s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
   @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } 60% { transform: scale(1); } }
   noscript, #err { position: fixed; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 14px; color: #ffb3b3; }
 </style>
@@ -42,29 +53,57 @@
 <div id="head"><span id="count"></span> languages · one name</div>
 <div id="heart"><div class="w" id="hw"></div><div class="n" id="hn"></div></div>
 <div id="tip"><b id="tb"></b><span id="tn"></span></div>
-<div id="secret" aria-hidden="true"><div class="card"><div class="heart">&#10084;</div><div class="msg">I really care for you</div><div class="to">Lizzu</div></div></div>
+<div id="secret" aria-hidden="true">
+  <div class="card ask">
+    <div class="q">Enter the special name</div>
+    <form id="sf"><input id="si" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Special name"><button type="submit">Open</button></form>
+    <div class="hint" id="sh"></div>
+  </div>
+  <div class="card rev"><div class="heart">&#10084;</div><div class="msg">I really care for you</div><div class="to">Lizzu</div></div>
+</div>
 <div id="err"></div>
 <noscript>This page needs JavaScript to bloom.</noscript>
 <script>
-// Hidden message: appears on scroll (mouse wheel / trackpad), or drawing an H (|-|) with a finger on touch screens.
+// Hidden message: scroll (mouse wheel / trackpad) or draw an H (|-|) with a finger to be asked
+// for the special name; the right name reveals the message.
 (function () {
-  var box = document.getElementById("secret"), openedAt = 0, strokes = [], acc = 0, accT = 0, sy = null, sx = 0;
-  function show() { if (box.classList.contains("on")) return; box.classList.add("on"); box.setAttribute("aria-hidden", "false"); openedAt = Date.now(); }
-  function hide() { if (Date.now() - openedAt < 600) return; box.classList.remove("on"); box.setAttribute("aria-hidden", "true"); }
+  var box = document.getElementById("secret"), form = document.getElementById("sf"), input = document.getElementById("si"),
+      hint = document.getElementById("sh"), ask = box.querySelector(".ask");
+  var openedAt = 0, strokes = [], acc = 0, accT = 0, sy = null, sx = 0;
+  function isOn() { return box.classList.contains("on"); }
+  function show() {
+    if (isOn()) return;
+    box.classList.remove("ok"); input.value = ""; hint.textContent = "";
+    box.classList.add("on"); box.setAttribute("aria-hidden", "false"); openedAt = Date.now();
+    try { input.focus(); } catch (e) {}
+  }
+  function hide() {
+    if (Date.now() - openedAt < 600) return;
+    box.classList.remove("on"); box.setAttribute("aria-hidden", "true"); input.blur();
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (input.value.trim().toLowerCase() === "dumby") { input.blur(); box.classList.add("ok"); openedAt = Date.now(); }
+    else {
+      hint.textContent = "That's not the name…"; input.select();
+      ask.classList.remove("no"); void ask.offsetWidth; ask.classList.add("no");
+    }
+  });
   window.addEventListener("wheel", function (e) {
+    if (isOn()) return;
     var now = Date.now(); if (now - accT > 400) acc = 0; accT = now;
     acc += Math.abs(e.deltaY) + Math.abs(e.deltaX);
     if (acc > 120) { acc = 0; show(); }
   }, { passive: true });
-  window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") hide();
-  });
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
   window.addEventListener("pointerdown", function (e) { sy = e.clientY; sx = e.clientX; });
   window.addEventListener("pointerup", function (e) {
     if (sy === null) return;
     var dy = Math.abs(e.clientY - sy), dx = Math.abs(e.clientX - sx); sy = null;
-    if (box.classList.contains("on")) { if (dy < 10 && dx < 10) hide(); }
-    else if (e.pointerType !== "mouse") {
+    if (isOn()) {
+      // while asking, only a tap outside the card closes; once revealed, any tap closes
+      if (dy < 10 && dx < 10 && (box.classList.contains("ok") || e.target === box)) hide();
+    } else if (e.pointerType !== "mouse") {
       // draw the letter H with a finger: two vertical strokes and one across, in any order
       var now = Date.now(), kind = dy > 45 && dy > 2 * dx ? "V" : dx > 30 && dx > 2 * dy ? "H" : "";
       if (!kind) { strokes = []; return; }
