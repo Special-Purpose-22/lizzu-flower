@@ -20,6 +20,20 @@
          background: rgba(20, 10, 30, .92); border: 1px solid rgba(255, 180, 220, .4);
          font-size: 14px; white-space: nowrap; opacity: 0; transition: opacity .2s ease; will-change: transform, opacity; }
   #tip b { font-size: 18px; margin-right: 8px; color: #ffd27a; }
+  #secret { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            background: rgba(13, 7, 20, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+            opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s linear .5s; z-index: 10; }
+  #secret.on { opacity: 1; visibility: visible; transition: opacity .5s ease; }
+  #secret .card { text-align: center; padding: 6vmin 8vmin; border-radius: 4vmin; max-width: 84vw;
+                  background: linear-gradient(160deg, rgba(60, 18, 50, .95), rgba(28, 10, 34, .95));
+                  border: 1px solid rgba(255, 150, 200, .45); box-shadow: 0 0 9vmin rgba(255, 80, 150, .35);
+                  transform: scale(.85) translateY(3vmin); transition: transform .6s cubic-bezier(.2, 1.3, .4, 1); }
+  #secret.on .card { transform: none; }
+  #secret .heart { font-size: 14vmin; line-height: 1; color: #ff4f93; text-shadow: 0 0 5vmin rgba(255, 80, 150, .8);
+                   animation: beat 1.2s ease-in-out infinite; }
+  #secret .msg { margin-top: 3vmin; font-size: max(20px, 4.4vmin); font-weight: 600; color: #ffecbe; }
+  #secret .to { margin-top: 1.2vmin; font-size: max(13px, 2.2vmin); letter-spacing: .25em; text-transform: uppercase; color: #ffc8e1; opacity: .8; }
+  @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } 60% { transform: scale(1); } }
   noscript, #err { position: fixed; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 14px; color: #ffb3b3; }
 </style>
 </head>
@@ -28,8 +42,33 @@
 <div id="head"><span id="count"></span> languages · one name</div>
 <div id="heart"><div class="w" id="hw"></div><div class="n" id="hn"></div></div>
 <div id="tip"><b id="tb"></b><span id="tn"></span></div>
+<div id="secret" aria-hidden="true"><div class="card"><div class="heart">&#10084;</div><div class="msg">I really care for you</div><div class="to">Lizzu</div></div></div>
 <div id="err"></div>
 <noscript>This page needs JavaScript to bloom.</noscript>
+<script>
+// Hidden message: appears on scroll (mouse wheel / trackpad), a swipe on touch screens, or the H key.
+(function () {
+  var box = document.getElementById("secret"), openedAt = 0, acc = 0, accT = 0, sy = null, sx = 0;
+  function show() { if (box.classList.contains("on")) return; box.classList.add("on"); box.setAttribute("aria-hidden", "false"); openedAt = Date.now(); }
+  function hide() { if (Date.now() - openedAt < 600) return; box.classList.remove("on"); box.setAttribute("aria-hidden", "true"); }
+  window.addEventListener("wheel", function (e) {
+    var now = Date.now(); if (now - accT > 400) acc = 0; accT = now;
+    acc += Math.abs(e.deltaY) + Math.abs(e.deltaX);
+    if (acc > 120) { acc = 0; show(); }
+  }, { passive: true });
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "h" || e.key === "H") { if (box.classList.contains("on")) hide(); else show(); }
+    else if (e.key === "Escape") hide();
+  });
+  window.addEventListener("pointerdown", function (e) { sy = e.clientY; sx = e.clientX; });
+  window.addEventListener("pointerup", function (e) {
+    if (sy === null) return;
+    var dy = Math.abs(e.clientY - sy), dx = Math.abs(e.clientX - sx); sy = null;
+    if (box.classList.contains("on")) { if (dy < 10 && dx < 10) hide(); }
+    else if (e.pointerType !== "mouse" && dy > 60 && dy > dx) show();
+  });
+})();
+</script>
 <script src="langs.js"></script>
 <script>
 (function () {
